@@ -7,7 +7,7 @@ const dictionaryMeta=document.querySelector('#dictionary-meta');
 const dictionaryMeaning=document.querySelector('#dictionary-meaning');
 const dictionaryWords=document.querySelector('#dictionary-word-list');
 const dictionaryPromises=new Map();
-const dictionaryDataVersion='2';
+const dictionaryDataVersion='3';
 
 window.getHanziDictionary=(character)=>window.HANZI_DICTIONARY_DATA?.[character];
 window.loadHanziDictionary=(character,retry=0)=>{

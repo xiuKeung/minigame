@@ -2,7 +2,7 @@ const downloadButton=document.querySelector('#download-library');
 const offlineStatus=document.querySelector('#offline-status');
 const offlineProgress=document.querySelector('#offline-progress');
 const offlineLibraryVersion=window.HANZI_LIBRARY_VERSION||'1';
-const offlineDictionaryVersion='2';
+const offlineDictionaryVersion='3';
 const offlineCacheName=`hanzi-offline-${offlineLibraryVersion}`;
 const bundleNames=[...new Set(Object.values(window.HANZI_INDEX||{}))];
 const bundleUrls=bundle=>[new URL(`data/chunks/${bundle}.js?v=${offlineLibraryVersion}`,document.baseURI).href,new URL(`data/dictionary-chunks/${bundle}.js?v=${offlineDictionaryVersion}`,document.baseURI).href];
@@ -26,8 +26,14 @@ async function refreshOfflineState(){
     downloadButton.disabled=true;
     return;
   }
-  let count,cacheNames;
-  try{[count,cacheNames]=await Promise.all([cachedBundleCount(),caches.keys()]);}catch(error){offlineStatus.textContent='无法读取离线字库缓存，请在 HTTPS 页面中重试。';return;}
+  let count,cacheNames,hasCachedStrokes;
+  try{
+    [count,cacheNames,hasCachedStrokes]=await Promise.all([
+      cachedBundleCount(),
+      caches.keys(),
+      caches.open(offlineCacheName).then(cache=>cache.match(bundleUrls(bundleNames[0])[0])).then(Boolean)
+    ]);
+  }catch(error){offlineStatus.textContent='无法读取离线字库缓存，请在 HTTPS 页面中重试。';return;}
   const hasOlderVersion=cacheNames.some(name=>name.startsWith('hanzi-offline-')&&name!==offlineCacheName);
   if(count===bundleNames.length){
     downloadButton.disabled=true;
@@ -35,8 +41,8 @@ async function refreshOfflineState(){
     offlineStatus.textContent='完整离线字库已下载，可在断网时使用笔顺、释义与组词。';
     return;
   }
-  downloadButton.textContent=count?'继续下载':hasOlderVersion?'下载更新':'下载离线字库';
-  offlineStatus.textContent=count?`已下载 ${count} / ${bundleNames.length} 个汉字包。`:hasOlderVersion?'发现新版离线字库，可下载更新。':'需要时下载完整字库，之后断网也能使用所有汉字。';
+  downloadButton.textContent=count?'继续下载':hasOlderVersion||hasCachedStrokes?'下载更新':'下载离线字库';
+  offlineStatus.textContent=count?`已下载 ${count} / ${bundleNames.length} 个汉字包。`:hasOlderVersion||hasCachedStrokes?'发现新版离线字库，可下载更新。':'需要时下载完整字库，之后断网也能使用所有汉字。';
 }
 
 downloadButton.addEventListener('click',async()=>{
@@ -49,7 +55,11 @@ downloadButton.addEventListener('click',async()=>{
     let complete=0;
     for(const bundle of bundleNames){
       for(const url of bundleUrls(bundle)){
-        if(await cache.match(url)){complete+=1;continue;}
+        if(await cache.match(url)){
+          complete+=1;
+          offlineProgress.value=complete/totalPackages*100;
+          continue;
+        }
         const response=await fetch(url,{cache:'reload'});
         if(!response.ok)throw new Error('download-failed');
         await cache.put(url,response.clone());
