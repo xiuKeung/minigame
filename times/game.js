@@ -3,8 +3,8 @@ const DURATION = 180;
 const cnNumbers = ['零','一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五','十六','十七','十八','十九','二十','二十一','二十二','二十三','二十四','二十五','二十六','二十七','二十八','二十九','三十','三十一','三十二','三十三','三十四','三十五','三十六','三十七','三十八','三十九','四十','四十一','四十二','四十三','四十四','四十五','四十六','四十七','四十八','四十九','五十','五十一','五十二','五十三','五十四','五十五','五十六','五十七','五十八','五十九','六十','六十一','六十二','六十三','六十四','六十五','六十六','六十七','六十八','六十九','七十','七十一','七十二','七十三','七十四','七十五','七十六','七十七','七十八','七十九','八十','八十一'];
 function cn(n) { return cnNumbers[n]; }
 function chantFor(a, b) { const answer = a * b; const product = answer === 10 ? '一十' : cn(answer); return `${cn(a)}${cn(b)}${answer < 10 ? '得' : ''}${product}`; }
-const facts = Array.from({ length: 9 }, (_, i) => i + 1).flatMap(a =>
-  Array.from({ length: 9 }, (_, i) => i + 1).filter(b => b >= a).map(b => ({ a, b, answer: a * b, chant: chantFor(a, b) }))
+const facts = Array.from({ length: 8 }, (_, i) => i + 2).flatMap(a =>
+  Array.from({ length: 8 }, (_, i) => i + 2).filter(b => b >= a).map(b => ({ a, b, answer: a * b, chant: chantFor(a, b) }))
 );
 function readSetup() { try { const value = JSON.parse(localStorage.getItem('times-setup') || '{}'); const factors = [...new Set((Array.isArray(value.selectedFactors) ? value.selectedFactors : []).map(Number).filter(n => n >= 2 && n <= 9))].sort((a, b) => a - b); return { difficulty: ['easy', 'middle', 'hard'].includes(value.difficulty) ? value.difficulty : 'easy', playMode: ['practice', 'challenge'].includes(value.playMode) ? value.playMode : 'practice', selectedFactors: factors.length ? factors : [2] }; } catch { return { difficulty: 'easy', playMode: 'practice', selectedFactors: [2] }; } }
 const savedSetup = readSetup();
