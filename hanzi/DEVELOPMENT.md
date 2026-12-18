@@ -40,7 +40,7 @@
 3. 首次播放某字时，`loadHanziData()` 根据索引动态插入 `data/chunks/<包名>.js?v=<字库版本>`；加载失败会自动重试一次，用户再次点“演示”还可再次触发。
 4. 分包脚本将数据合并进全局 `window.HANZI_CHUNK_DATA`；数据到位后 `HanziWriter` 用 `charDataLoader` 播放。
 5. `steps.js` 从同一数据对象读取 `strokes`，渲染田字格上方的逐笔缩略图。SVG 坐标系需作 Y 轴翻转，不能删除 `translate(0 1024) scale(1 -1)`。
-6. `dictionary.js` 以相同的包编号加载 `data/dictionary-chunks/<包名>.js`，并将条目渲染为拼音、短释义和组词。
+6. `dictionary.js` 以相同的包编号加载 `data/dictionary-chunks/<包名>.js`，并将条目渲染为拼音、短释义和组词。`lookup-index.js` 和 `lookup.js` 由 `lookup-loader.js` 在首次点击“查字典”时加载，不占用首页启动时间。
 7. 笔画动画结束后才显示“开始书写”；`writer.quiz()` 会清空展示字并根据已有笔画数据检查用户书写。不要改为仅按轨迹像素比对。
 8. `lookup-index.js` 是完整但紧凑的查询索引；查字只加载该索引，不会预加载所有笔画或词典包。
 
@@ -78,12 +78,12 @@ Object.assign(window.HANZI_CHUNK_DATA,{"永":{"strokes":[/* SVG path */],"median
 
 `sw.js` 只预缓存页面壳资源。它必须满足两项约束：
 
-字库分包请求（笔顺与词典）采用缓存优先：先按完整 URL（保留 `v` 数据版本，仅去掉 `retry` 时间戳）读取 Cache Storage，命中后直接返回，不请求网络；缺失或缓存读取失败时才请求网络。页面壳资源仍采用网络优先。修改此策略只需更新页面壳版本，已有离线字库无需重下。
+字库分包请求（笔顺与词典）采用缓存优先：先按完整 URL（保留 `v` 数据版本，仅去掉 `retry` 时间戳）读取 Cache Storage，命中后直接返回，不请求网络；缺失或缓存读取失败时才请求网络。页面壳资源也采用缓存优先，已安装应用可立即使用预缓存资源；新版本由 Service Worker 安装时预缓存，下一次打开时生效。修改此策略只需更新页面壳版本，已有离线字库无需重下。
 
 - 激活时只能清理旧 `hanzi-strokes-*` 页面缓存，**不能清掉** `hanzi-offline-*`。
 - 不要把 `/data/chunks/` 或 `/data/dictionary-chunks/` 写入页面壳缓存；这些文件由 `offline.js` 按版本精确管理。
 
-若改动 `index.html`、任一 JS/CSS 或 Service Worker 预缓存清单，请同步提高 `sw.js` 内的 `CACHE` 版本（当前为 `hanzi-strokes-v31`），让已安装页面获得新壳资源。对更新频繁的脚本（目前是 `offline.js`）还应同步更新 `index.html` 中的查询版本，避免旧浏览器 HTTP 缓存继续执行旧脚本。
+若改动 `index.html`、任一 JS/CSS 或 Service Worker 预缓存清单，请同步提高 `sw.js` 内的 `CACHE` 版本（当前为 `hanzi-strokes-v32`），让已安装页面获得新壳资源。对更新频繁的脚本（目前是 `offline.js`）还应同步更新 `index.html` 中的查询版本，避免旧浏览器 HTTP 缓存继续执行旧脚本。
 
 部首覆盖来自 Unicode Unihan 18.0 的 `kRSUnicode` 与 `CJKRadicals.txt`（[Unicode License v3](https://www.unicode.org/copyright.html)）。更新时先运行原词典生成脚本，再从 Unicode 官方下载 `Unihan.zip` 和 `CJKRadicals.txt`，执行 `node hanzi/tools/apply-unihan-radicals.mjs <Unihan.zip> <CJKRadicals.txt>`。它只把已收录汉字的部首与部首外笔画补进查询索引和词典分包；笔顺分包不变。更新后递增 `dictionary.js` 与 `offline.js` 中相同的词典版本，已离线用户需补下载新版词典分包。
 

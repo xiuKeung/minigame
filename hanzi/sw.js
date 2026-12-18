@@ -1,5 +1,5 @@
-const CACHE='hanzi-strokes-v31';
-const ASSETS=['./','./index.html','./style.css','./grid.css','./steps.css','./topbar.css','./offline.css','./input.css','./dictionary.css','./lookup.css','./app.js','./steps.js','./install.js','./offline.js?v=10','./dictionary.js','./lookup.js','./data-index.js','./data-library-version.js','./lookup-index.js','./vendor/hanzi-writer.min.js','./manifest.webmanifest','../assets/hanzi-mark-180.png','../assets/hanzi-mark-192.png','../assets/hanzi-mark-512.png','../assets/hanzi-mark-maskable-192.png','../assets/hanzi-mark-maskable-512.png'];
+const CACHE='hanzi-strokes-v32';
+const ASSETS=['./','./index.html','./style.css','./grid.css','./steps.css','./topbar.css','./offline.css','./input.css','./dictionary.css','./lookup.css','./app.js','./steps.js','./install.js','./offline.js?v=10','./dictionary.js','./lookup-loader.js','./lookup.js','./data-index.js','./data-library-version.js','./lookup-index.js','./vendor/hanzi-writer.min.js','./manifest.webmanifest','../assets/hanzi-mark-180.png','../assets/hanzi-mark-192.png','../assets/hanzi-mark-512.png','../assets/hanzi-mark-maskable-192.png','../assets/hanzi-mark-maskable-512.png'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('hanzi-strokes-')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
 const isLibraryRequest=url=>url.origin===self.location.origin&&(url.pathname.startsWith(new URL('./data/chunks/',self.location.href).pathname)||url.pathname.startsWith(new URL('./data/dictionary-chunks/',self.location.href).pathname));
@@ -18,9 +18,11 @@ self.addEventListener('fetch',event=>{
     event.respondWith(loadLibrary(event.request));
     return;
   }
-  event.respondWith(fetch(event.request).then(response=>{
-    const copy=response.clone();
-    caches.open(CACHE).then(cache=>cache.put(event.request,copy));
+  event.respondWith(caches.open(CACHE).then(async cache=>{
+    const cached=await cache.match(event.request);
+    if(cached)return cached;
+    const response=await fetch(event.request);
+    if(response.ok)event.waitUntil(cache.put(event.request,response.clone()));
     return response;
-  }).catch(()=>caches.match(event.request)));
+  }));
 });

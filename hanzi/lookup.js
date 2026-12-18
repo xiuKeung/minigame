@@ -40,7 +40,7 @@ const radicalsByStrokes=new Map();
 Object.keys(radicalIndex).forEach(radical=>{const strokes=radicalStrokes[radical]||99;if(!radicalsByStrokes.has(strokes))radicalsByStrokes.set(strokes,[]);radicalsByStrokes.get(strokes).push(radical);});
 [...radicalsByStrokes.entries()].sort(([a],[b])=>a-b).forEach(([strokes,radicals])=>{const group=document.createElement('div');group.className='lookup-radical-group';const title=document.createElement('p');title.textContent=strokes===99?'其他':`${strokes}画`;const choices=document.createElement('div');choices.className='lookup-radical-choices';radicals.sort((a,b)=>a.localeCompare(b,'zh-CN')).forEach(radical=>createChoice(choices,radical,radical,findRadical,lookupRadicalsList));group.append(title,choices);lookupRadicalsList.append(group);});
 
-lookupToggle.addEventListener('click',()=>{lookupModal.hidden=false;document.body.classList.add('lookup-open');lookupPinyinInput.focus();});
+window.openHanziLookup=()=>{lookupModal.hidden=false;document.body.classList.add('lookup-open');lookupPinyinInput.focus();};
 lookupClose.addEventListener('click',resetLookup);
 lookupBackdrop.addEventListener('click',resetLookup);
 lookupResultBack.addEventListener('click',leaveResult);
