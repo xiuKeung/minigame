@@ -3,11 +3,50 @@ const dictionaryCharacter=document.querySelector('#dictionary-character');
 const dictionaryLoading=document.querySelector('#dictionary-loading');
 const dictionaryContent=document.querySelector('#dictionary-content');
 const dictionaryPinyin=document.querySelector('#dictionary-pinyin');
+const pronunciationButton=document.querySelector('#dictionary-pronounce');
+const pronunciationStatus=document.querySelector('#dictionary-pronunciation-status');
 const dictionaryMeta=document.querySelector('#dictionary-meta');
 const dictionaryMeaning=document.querySelector('#dictionary-meaning');
 const dictionaryWords=document.querySelector('#dictionary-word-list');
 const dictionaryPromises=new Map();
 const dictionaryDataVersion='3';
+let activePronunciation;
+
+function stopPronunciation(){
+  if(!activePronunciation)return;
+  activePronunciation=undefined;
+  window.speechSynthesis.cancel();
+}
+
+function readPronunciation(){
+  const speech=window.speechSynthesis;
+  if(!speech||!window.SpeechSynthesisUtterance){
+    pronunciationStatus.textContent='当前浏览器不支持朗读。';
+    return;
+  }
+
+  stopPronunciation();
+  pronunciationStatus.textContent='';
+  const utterance=new window.SpeechSynthesisUtterance(dictionaryCharacter.textContent);
+  utterance.lang='zh-CN';
+  utterance.rate=0.85;
+  const mandarinVoices=speech.getVoices().filter(voice=>/^(?:cmn(?:-.*)?|zh(?:-hans)?(?:-(?:cn|sg))?)$/i.test(voice.lang.replace(/_/g,'-')));
+  const voice=mandarinVoices.find(voice=>voice.localService)||mandarinVoices[0];
+  if(voice)utterance.voice=voice;
+
+  utterance.onend=()=>{
+    if(activePronunciation===utterance)activePronunciation=undefined;
+  };
+  utterance.onerror=()=>{
+    if(activePronunciation!==utterance)return;
+    activePronunciation=undefined;
+    pronunciationStatus.textContent='朗读失败，请检查设备是否已安装普通话语音后重试。';
+  };
+  activePronunciation=utterance;
+  speech.speak(utterance);
+}
+
+pronunciationButton?.addEventListener('click',readPronunciation);
 
 window.getHanziDictionary=(character)=>window.HANZI_DICTIONARY_DATA?.[character];
 window.loadHanziDictionary=(character,retry=0)=>{
@@ -44,6 +83,7 @@ function showDictionary(character,data){
   dictionaryLoading.hidden=true;
   dictionaryContent.hidden=false;
   dictionaryPinyin.textContent=data.p||'暂未收录拼音';
+  pronunciationButton?.setAttribute('aria-label',`朗读“${character}”`);
   dictionaryMeta.textContent=`部首：${data.r||'暂未收录'}　总笔画：${data.s||'暂未收录'}`;
   dictionaryMeaning.textContent=data.m||'暂未收录释义。';
   dictionaryWords.replaceChildren();
@@ -55,6 +95,8 @@ function showDictionary(character,data){
 }
 
 window.renderCharacterInfo=(character,token,getToken)=>{
+  stopPronunciation();
+  if(pronunciationStatus)pronunciationStatus.textContent='';
   if(!character){clearDictionary();return;}
   dictionaryCharacter.textContent=character;
   dictionaryContent.hidden=true;
