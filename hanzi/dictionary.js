@@ -85,7 +85,11 @@ function showDictionary(character,data){
   dictionaryPinyin.textContent=data.p||'暂未收录拼音';
   pronunciationButton?.setAttribute('aria-label',`朗读“${character}”`);
   dictionaryMeta.textContent=`部首：${data.r||'暂未收录'}　总笔画：${data.s||'暂未收录'}`;
-  dictionaryMeaning.textContent=data.m||'暂未收录释义。';
+  // Editorial correction for a source entry that only refers to a rare term.
+  const meaning=character==='条'
+    ? '细长的树枝或长条形的东西，如「枝条」「布条」。也指分项列出的内容，如「条款」。作量词时，可数细长的东西或分项的内容，如「一条鱼」「一条建议」。'
+    : data.m;
+  dictionaryMeaning.textContent=meaning||'暂未收录释义。';
   dictionaryWords.replaceChildren();
   if(data.g?.length){
     data.g.forEach(word=>{const item=document.createElement('span');item.textContent=word;dictionaryWords.append(item);});
