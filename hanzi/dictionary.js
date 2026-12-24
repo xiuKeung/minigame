@@ -84,7 +84,10 @@ function showDictionary(character,data){
   dictionaryContent.hidden=false;
   dictionaryPinyin.textContent=data.p||'暂未收录拼音';
   pronunciationButton?.setAttribute('aria-label',`朗读“${character}”`);
-  dictionaryMeta.textContent=`部首：${data.r||'暂未收录'}　总笔画：${data.s||'暂未收录'}`;
+  const radicalOverride = window.HANZI_RADICAL_OVERRIDES?.[character];
+  const radical = radicalOverride?.radical || data.r || '暂未收录';
+  const remaining = radicalOverride ? `　部外笔画：${radicalOverride.remaining}` : '';
+  dictionaryMeta.textContent = `部首：${radical}${remaining}　总笔画：${data.s || '暂未收录'}`;
   // Editorial correction for a source entry that only refers to a rare term.
   const meaning=character==='条'
     ? '细长的树枝或长条形的东西，如「枝条」「布条」。也指分项列出的内容，如「条款」。作量词时，可数细长的东西或分项的内容，如「一条鱼」「一条建议」。'

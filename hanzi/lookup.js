@@ -28,6 +28,19 @@ const initialOrder=['B','P','M','F','D','T','N','L','G','K','H','J','Q','X','ZH'
 const formatInitial=initial=>initial==='零声母'?'无声母':initial==='未注音'?'未注音':/^[A-Z]+$/.test(initial)?initial.toLowerCase():initial;
 let selectionScrollTop=0;
 
+for (const [character, info] of Object.entries(window.HANZI_RADICAL_OVERRIDES || {})) {
+  if (!window.HANZI_INDEX?.[character]) continue;
+  for (const characters of Object.values(radicalIndex)) {
+    const index = characters.indexOf(character);
+    if (index !== -1) characters.splice(index, 1);
+  }
+  const characters = radicalIndex[info.radical] ??= [];
+  characters.push(character);
+  characters.sort((a, b) => a.localeCompare(b, 'zh-CN'));
+  radicalStrokes[info.radical] = info.radicalStrokes;
+  radicalRemaining[character] = info.remaining;
+}
+
 const selectChoice=(container,value)=>container.querySelectorAll('button').forEach(button=>button.classList.toggle('active',button.dataset.lookupValue===String(value)));
 const createChoice=(container,value,label,onClick,selectionContainer=container)=>{const button=document.createElement('button');button.type='button';button.dataset.lookupValue=value;button.textContent=label;button.addEventListener('click',()=>{selectChoice(selectionContainer,value);onClick(value);});container.append(button);};
 const clearResults=()=>{lookupResults.replaceChildren();lookupResults.classList.remove('plain-results');lookupStatus.textContent='';};
@@ -37,7 +50,7 @@ const resetLookup=()=>{if(!lookupResultView.hidden)leaveResult();lookupModal.hid
 
 Object.keys(strokeIndex).map(Number).sort((a,b)=>a-b).forEach(stroke=>createChoice(lookupStrokesList,stroke,`${stroke}画`,findStrokes));
 const radicalsByStrokes=new Map();
-Object.keys(radicalIndex).forEach(radical=>{const strokes=radicalStrokes[radical]||99;if(!radicalsByStrokes.has(strokes))radicalsByStrokes.set(strokes,[]);radicalsByStrokes.get(strokes).push(radical);});
+Object.keys(radicalIndex).filter(radical=>radicalIndex[radical].length).forEach(radical=>{const strokes=radicalStrokes[radical]||99;if(!radicalsByStrokes.has(strokes))radicalsByStrokes.set(strokes,[]);radicalsByStrokes.get(strokes).push(radical);});
 [...radicalsByStrokes.entries()].sort(([a],[b])=>a-b).forEach(([strokes,radicals])=>{const group=document.createElement('div');group.className='lookup-radical-group';const title=document.createElement('p');title.textContent=strokes===99?'其他':`${strokes}画`;const choices=document.createElement('div');choices.className='lookup-radical-choices';radicals.sort((a,b)=>a.localeCompare(b,'zh-CN')).forEach(radical=>createChoice(choices,radical,radical,findRadical,lookupRadicalsList));group.append(title,choices);lookupRadicalsList.append(group);});
 
 window.openHanziLookup=()=>{lookupModal.hidden=false;document.body.classList.add('lookup-open');lookupPinyinInput.focus();};
