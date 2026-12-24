@@ -88,10 +88,7 @@ function showDictionary(character,data){
   const radical = radicalOverride?.radical || data.r || '暂未收录';
   const remaining = radicalOverride ? `　部外笔画：${radicalOverride.remaining}` : '';
   dictionaryMeta.textContent = `部首：${radical}${remaining}　总笔画：${data.s || '暂未收录'}`;
-  // Editorial correction for a source entry that only refers to a rare term.
-  const meaning=character==='条'
-    ? '细长的树枝或长条形的东西，如「枝条」「布条」。也指分项列出的内容，如「条款」。作量词时，可数细长的东西或分项的内容，如「一条鱼」「一条建议」。'
-    : data.m;
+  const meaning = window.HANZI_MEANING_OVERRIDES?.[character] ?? data.m;
   dictionaryMeaning.textContent=meaning||'暂未收录释义。';
   dictionaryWords.replaceChildren();
   if(data.g?.length){

@@ -12,7 +12,7 @@ lookupButton.addEventListener('click',async()=>{
   if(!lookupLoadPromise){
     lookupButton.disabled=true;
     lookupButton.textContent='正在打开…';
-    lookupLoadPromise=loadLookupScript('lookup-index.js').then(()=>loadLookupScript('lookup.js?v=2'));
+    lookupLoadPromise=loadLookupScript('lookup-index.js').then(()=>loadLookupScript('lookup.js?v=3'));
   }
   try{
     await lookupLoadPromise;

@@ -37,7 +37,7 @@ for (const [character, info] of Object.entries(window.HANZI_RADICAL_OVERRIDES ||
   const characters = radicalIndex[info.radical] ??= [];
   characters.push(character);
   characters.sort((a, b) => a.localeCompare(b, 'zh-CN'));
-  radicalStrokes[info.radical] = info.radicalStrokes;
+  radicalStrokes[info.radical] ??= info.radicalStrokes;
   radicalRemaining[character] = info.remaining;
 }
 
